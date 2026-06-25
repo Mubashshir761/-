@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BTEB Admin Panel</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=JetBrains+Mono:wght@400;700&display=swap');
+    :root {
+      --green:#00b894; --green-dark:#00795f; --green-glow:rgba(0,184,148,0.18);
+      --bg:#07100a; --card:#0a1a0d; --border:#1a2e1d;
+      --text:#dff0e2; --muted:#5d8a65; --accent:#4eedb5;
+      --red:#e17055; --yellow:#fdcb6e;
+    }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{background:var(--bg);color:var(--text);font-family:'Hind Siliguri',sans-serif;min-height:100vh;}
+
+    /* ── Header ── */
+    header{
+      background:rgba(10,26,13,0.95);border-bottom:1px solid var(--border);
+      padding:14px 20px;display:flex;align-items:center;gap:12px;
+      position:sticky;top:0;z-index:100;backdrop-filter:blur(16px);
+    }
+    .logo-icon{
+      width:40px;height:40px;background:linear-gradient(135deg,var(--green),var(--green-dark));
+      border-radius:10px;display:grid;place-items:center;font-size:20px;
+      box-shadow:0 4px 18px var(--green-glow);flex-shrink:0;
+    }
+    .logo-text{flex:1;}
+    .logo-text h1{font-size:1.05rem;font-weight:700;color:var(--accent);}
+    .logo-text p{font-size:0.7rem;color:var(--muted);}
+    .badge{
+      background:var(--green-glow);border:1px solid var(--green);color:var(--green);
+      font-size:0.65rem;padding:3px 9px;border-radius:20px;
+      font-family:'JetBrains Mono',monospace;white-space:nowrap;
+    }
+    .user-link{
+      background:transparent;border:1px solid var(--border);color:var(--muted);
+      font-family:'Hind Siliguri',sans-serif;font-size:0.78rem;padding:6px 12px;
+      border-radius:7px;cursor:pointer;text-decoration:none;white-space:nowrap;
+      transition:all 0.2s;
+    }
+    .user-link:hover{border-color:var(--green);color:var(--accent);}
+
+    main{max-width:700px;margin:0 auto;padding:24px 16px 80px;display:flex;flex-direction:column;gap:16px;}
+
+    /* ── Card ── */
+    .card{
+      background:var(--card);border:1px solid var(--border);
+      border-radius:14px;padding:20px;position:relative;overflow:hidden;
+    }
+    .card::before{
+      content:'';position:absolute;top:0;left:0;right:0;height:1.5px;
+      background:linear-gradient(90deg,transparent,var(--green) 40%,transparent);
+    }
+    .card-title{font-size:1rem;font-weight:700;color:var(--accent);margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+
+    /* ── Login ── */
+    .login-overlay{
+      display:none;position:fixed;inset:0;background:var(--bg);
+      z-index:999;align-items:center;justify-content:center;padding:20px;
+    }
+    .login-overlay.show{display:flex;}
+    .login-box{
+      background:var(--card);border:1px solid var(--border);
+      border-radius:16px;padding:28px;width:100%;max-width:380px;position:relative;
+    }
+    .login-box::before{
+      content:'';position:absolute;top:0;left:0;right:0;height:2px;
+      background:linear-gradient(90deg,transparent,var(--green) 40%,transparent);
+      border-radius:16px 16px 0 0;
+    }
+    .login-title{color:var(--accent);font-size:1.1rem;font-weight:700;margin-bottom:6px;}
+    .login-sub{color:var(--muted);font-size:0.8rem;margin-bottom:20px;}
+    .login-input{
+      width:100%;background:#0d1a10;border:1.5px solid var(--border);
+      border-radius:9px;padding:11px 14px;color:var(--text);
+      font-family:'Hind Siliguri',sans-serif;font-size:0.9rem;outline:none;
+      margin-bottom:12px;transition:border-color 0.2s;
+    }
+    .login-input:focus{border-color:var(--green);}
+    .login-err{color:var(--red);font-size:0.8rem;margin-bottom:10px;min-height:18px;}
+
+    /* ── Admin bar ── */
+    .admin-bar{
+      display:none;background:var(--card);border:1px solid var(--border);
+      padding:10px 16px;border-radius:10px;
+      align-items:center;justify-content:space-between;gap:10px;
+    }
+    .admin-bar.show{display:flex;}
+    .admin-email{font-size:0.82rem;color:var(--accent);}
+    .btn-logout{
+      background:transparent;border:1px solid var(--red);color:var(--red);
+      font-size:0.78rem;padding:5px 12px;border-radius:6px;
+      cursor:pointer;font-family:'Hind Siliguri',sans-serif;
+    }
+    .btn-logout:hover{background:rgba(225,112,85,0.12);}
+
+    #main-content{display:none;}
+    #main-content.show{display:flex;flex-direction:column;gap:16px;}
+
+    /* ── Drop zone ── */
+    .drop-zone{
+      border:2px dashed var(--border);border-radius:12px;
+      padding:28px 16px;text-align:center;cursor:pointer;transition:all 0.25s;
+    }
+    .drop-zone:hover,.drop-zone.over{border-color:var(--green);background:var(--green-glow);}
+    .drop-zone p{color:var(--muted);font-size:0.88rem;}
+    #file-input{display:none;}
+
+    /* ── Progress ── */
+    .progress-wrap{display:none;margin-top:14px;}
+    .progress-wrap.show{display:block;}
+    .prog-label{font-size:0.8rem;color:var(--muted);margin-bottom:6px;display:flex;justify-content:space-between;}
+    .prog-bg{height:6px;background:var(--border);border-radius:99px;overflow:hidden;}
+    .prog-fill{height:100%;background:linear-gradient(90deg,var(--green-dark),var(--accent));width:0%;transition:width 0.3s;}
+    .prog-text{font-size:0.75rem;color:var(--muted);margin-top:6px;font-family:'JetBrains Mono',monospace;}
+
+    /* ── Stats ── */
+    .stats{display:none;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px;}
+    .stats.show{display:grid;}
+    .stat{background:#0d1a10;border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center;}
+    .stat .v{font-size:1.3rem;font-weight:700;color:var(--accent);font-family:'JetBrains Mono',monospace;}
+    .stat .l{font-size:0.68rem;color:var(--muted);margin-top:2px;}
+
+    /* ── Log ── */
+    .log-box{
+      background:#0d1a10;border:1px solid var(--border);border-radius:8px;
+      padding:12px;max-height:200px;overflow-y:auto;
+      font-size:0.75rem;font-family:'JetBrains Mono',monospace;color:var(--muted);
+      display:none;margin-top:12px;line-height:1.7;
+    }
+    .log-box.show{display:block;}
+    .log-box .ok{color:var(--green);}
+    .log-box .err{color:var(--red);}
+    .log-box .warn{color:var(--yellow);}
+    .log-box::-webkit-scrollbar{width:4px;}
+    .log-box::-webkit-scrollbar-thumb{background:var(--green-dark);border-radius:2px;}
+
+    /* ── Buttons ── */
+    .btn{
+      background:linear-gradient(135deg,var(--green),var(--green-dark));
+      color:#000;font-weight:700;font-size:0.95rem;
+      padding:12px 24px;border:none;border-radius:9px;
+      cursor:pointer;width:100%;margin-top:14px;
+      font-family:'Hind Siliguri',sans-serif;transition:all 0.2s;
+    }
+    .btn:hover{transform:translateY(-1px);box-shadow:0 5px 16px var(--green-glow);}
+    .btn:disabled{opacity:0.4;cursor:not-allowed;transform:none;}
+    .btn-danger{
+      background:linear-gradient(135deg,var(--red),#c0392b);
+      color:#fff;font-weight:700;font-size:0.88rem;
+      padding:10px 20px;border:none;border-radius:9px;
+      cursor:pointer;font-family:'Hind Siliguri',sans-serif;transition:all 0.2s;
+    }
+    .btn-danger:hover{transform:translateY(-1px);}
+
+    /* ── Preview table ── */
+    .preview-table{width:100%;border-collapse:collapse;font-size:0.8rem;}
+    .preview-table th{
+      padding:7px 10px;background:#0d1a10;color:var(--muted);
+      font-size:0.7rem;text-align:left;border-bottom:1px solid var(--border);
+    }
+    .preview-table td{padding:7px 10px;border-bottom:1px solid rgba(255,255,255,0.04);}
+    .preview-table td:first-child{font-family:'JetBrains Mono',monospace;color:var(--accent);}
+    .tag-pass{color:var(--green);font-size:0.72rem;}
+    .tag-refer{color:var(--red);font-size:0.72rem;}
+
+    /* ── Danger zone ── */
+    .danger-zone{
+      border:1px solid rgba(225,112,85,0.4);
+      border-radius:14px;padding:20px;
+      background:rgba(225,112,85,0.04);
+      position:relative;overflow:hidden;
+    }
+    .danger-zone::before{
+      content:'';position:absolute;top:0;left:0;right:0;height:1.5px;
+      background:linear-gradient(90deg,transparent,var(--red) 40%,transparent);
+    }
+    .danger-title{font-size:1rem;font-weight:700;color:var(--red);margin-bottom:8px;display:flex;align-items:center;gap:8px;}
+    .danger-desc{font-size:0.82rem;color:var(--muted);margin-bottom:14px;line-height:1.6;}
+
+    /* ── Meta info ── */
+    .meta-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px;}
+    .meta-box{
+      background:var(--bg);border:1px solid var(--border);
+      border-radius:8px;padding:10px 14px;flex:1;min-width:120px;
+    }
+    .meta-box .ml{font-size:0.68rem;color:var(--muted);margin-bottom:3px;}
+    .meta-box .mv{font-size:1rem;font-weight:700;color:var(--accent);font-family:'JetBrains Mono',monospace;}
+  </style>
+</head>
+<body>
+
+<!-- Login -->
+<div class="login-overlay show" id="login-overlay">
+  <div class="login-box">
+    <div class="login-title">🔐 Admin Login</div>
+    <div class="login-sub">শুধুমাত্র এডমিন অ্যাক্সেস করতে পারবেন</div>
+    <input type="email" class="login-input" id="login-email" placeholder="Email"
+      onkeydown="if(event.key==='Enter')doLogin()">
+    <input type="password" class="login-input" id="login-pass" placeholder="Password"
+      onkeydown="if(event.key==='Enter')doLogin()">
+    <div class="login-err" id="login-err"></div>
+    <button class="btn" onclick="doLogin()" id="login-btn">🔓 লগইন করুন</button>
+  </div>
+</div>
+
+<header>
+  <div class="logo-icon">⚙️</div>
+  <div class="logo-text">
+    <h1>BTEB এডমিন প্যানেল</h1>
+    <p>PDF আপলোড → Firebase পাবলিশ</p>
+  </div>
+  <a href="index.html" class="user-link">👁️ User Panel</a>
+  <div class="badge">Admin</div>
+</header>
+
+<main>
+
+  <!-- Admin Bar -->
+  <div class="admin-bar" id="admin-bar">
+    <span class="admin-email" id="admin-email">👤 —</span>
+    <button class="btn-logout" onclick="doLogout()">🚪 লগআউট</button>
+  </div>
+
+  <div id="main-content">
+
+    <!-- Database Status -->
+    <div class="card">
+      <div class="card-title">📊 ডেটাবেজ স্ট্যাটাস</div>
+      <div id="db-meta-loading" style="font-size:0.82rem;color:var(--muted)">⏳ লোড হচ্ছে...</div>
+      <div class="meta-row" id="db-meta-row" style="display:none">
+        <div class="meta-box"><div class="ml">মোট স্টুডেন্ট</div><div class="mv" id="meta-total">—</div></div>
+        <div class="meta-box"><div class="ml">পাস</div><div class="mv" id="meta-pass" style="color:var(--green)">—</div></div>
+        <div class="meta-box"><div class="ml">রেফার</div><div class="mv" id="meta-refer" style="color:var(--red)">—</div></div>
+        <div class="meta-box"><div class="ml">শেষ আপলোড</div><div class="mv" id="meta-date" style="font-size:0.72rem">—</div></div>
+      </div>
+    </div>
+
+    <!-- PDF Upload -->
+    <div class="card">
+      <div class="card-title">📄 রেজাল্ট PDF আপলোড করুন</div>
+      <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+        <div style="font-size:2rem;margin-bottom:8px">📂</div>
+        <p><strong>ক্লিক করুন</strong> অথবা PDF ড্র্যাগ করুন</p>
+        <p style="font-size:0.75rem;margin-top:4px">BTEB 2022 Regulation রেজাল্ট PDF</p>
+      </div>
+      <input type="file" id="file-input" accept=".pdf">
+
+      <div class="progress-wrap" id="prog-wrap">
+        <div class="prog-label">
+          <span id="prog-label-txt">প্রসেস হচ্ছে...</span>
+          <span id="prog-pct" style="font-family:'JetBrains Mono',monospace">0%</span>
+        </div>
+        <div class="prog-bg"><div class="prog-fill" id="prog-fill"></div></div>
+        <div class="prog-text" id="prog-text"></div>
+      </div>
+
+      <div class="stats" id="stats">
+        <div class="stat"><div class="v" id="s-pages">0</div><div class="l">পৃষ্ঠা</div></div>
+        <div class="stat"><div class="v" id="s-total">0</div><div class="l">মোট ছাত্র</div></div>
+        <div class="stat"><div class="v" id="s-pass">0</div><div class="l">পাস</div></div>
+        <div class="stat"><div class="v" id="s-refer">0</div><div class="l">রেফার</div></div>
+      </div>
+
+      <div class="log-box" id="log-box"></div>
+    </div>
+
+    <!-- Preview & Publish -->
+    <div class="card" id="preview-card" style="display:none">
+      <div class="card-title">👁️ ডেটা প্রিভিউ (প্রথম ২০টি)</div>
+      <div style="overflow-x:auto">
+        <table class="preview-table">
+          <thead><tr><th>রোল</th><th>Status</th><th>GPA1</th><th>GPA2</th><th>Ref Subs</th></tr></thead>
+          <tbody id="preview-tbody"></tbody>
+        </table>
+      </div>
+      <button class="btn" id="publish-btn" onclick="publishToFirebase()">🚀 Firebase এ পাবলিশ করুন</button>
+    </div>
+
+    <!-- Danger Zone -->
+    <div class="danger-zone">
+      <div class="danger-title">⚠️ Danger Zone</div>
+      <div class="danger-desc">Firebase থেকে সমস্ত ডেটা মুছে ফেলুন। এই কাজ undo করা যাবে না।</div>
+      <button class="btn-danger" onclick="clearAllData()">🗑️ সব ডেটা ডিলিট করুন</button>
+    </div>
+
+  </div><!-- /main-content -->
+</main>
+
+<script>
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+  // ── Firebase ──────────────────────────────────────────────────
+  const FB_CONFIG = {
+    apiKey: "AIzaSyAKOrSCipM2F_tlvDs1aykWwAp4nrTNjlQ",
+    authDomain: "bteb-result-58263.firebaseapp.com",
+    databaseURL: "https://bteb-result-58263-default-rtdb.firebaseio.com",
+    projectId: "bteb-result-58263",
+    storageBucket: "bteb-result-58263.firebasestorage.app",
+    messagingSenderId: "239959135921",
+    appId: "1:239959135921:web:1d0e4ad5f0fd1d9f227490"
+  };
+  firebase.initializeApp(FB_CONFIG);
+  const db = firebase.database();
+
+  // ── Auth ──────────────────────────────────────────────────────
+  firebase.auth().onAuthStateChanged(user => {
+    if (user) {
+      document.getElementById('login-overlay').classList.remove('show');
+      document.getElementById('main-content').classList.add('show');
+      document.getElementById('admin-bar').classList.add('show');
+      document.getElementById('admin-email').textContent = '👤 ' + user.email;
+      loadMeta();
+    } else {
+      document.getElementById('login-overlay').classList.add('show');
+      document.getElementById('main-content').classList.remove('show');
+      document.getElementById('admin-bar').classList.remove('show');
+    }
+  });
+
+  function doLogin() {
+    const email = document.getElementById('login-email').value.trim();
+    const pass  = document.getElementById('login-pass').value;
+    const err   = document.getElementById('login-err');
+    const btn   = document.getElementById('login-btn');
+    if (!email || !pass) { err.textContent = 'Email ও Password দিন'; return; }
+    btn.disabled = true; btn.textContent = '⏳ লগইন হচ্ছে...'; err.textContent = '';
+    firebase.auth().signInWithEmailAndPassword(email, pass).catch(e => {
+      err.textContent = '❌ Email বা Password ভুল';
+      btn.disabled = false; btn.textContent = '🔓 লগইন করুন';
+    });
+  }
+
+  function doLogout() { firebase.auth().signOut(); }
+
+  // ── Meta load ────────────────────────────────────────────────
+  function loadMeta() {
+    db.ref('meta/').once('value').then(snap => {
+      const m = snap.val();
+      document.getElementById('db-meta-loading').style.display = 'none';
+      document.getElementById('db-meta-row').style.display = 'flex';
+      if (m) {
+        document.getElementById('meta-total').textContent = m.totalStudents || '—';
+        document.getElementById('meta-pass').textContent  = m.passCount    || '—';
+        document.getElementById('meta-refer').textContent = m.referCount   || '—';
+        const d = m.publishedAt ? new Date(m.publishedAt) : null;
+        document.getElementById('meta-date').textContent = d
+          ? d.toLocaleDateString('bn-BD') + ' ' + d.toLocaleTimeString('bn-BD', {hour:'2-digit',minute:'2-digit'})
+          : '—';
+      } else {
+        document.getElementById('meta-total').textContent = '০';
+        document.getElementById('meta-pass').textContent  = '০';
+        document.getElementById('meta-refer').textContent = '০';
+        document.getElementById('meta-date').textContent  = 'কোনো ডেটা নেই';
+      }
+    });
+  }
+
+  // ── Drag & Drop ───────────────────────────────────────────────
+  const dz = document.getElementById('drop-zone');
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+  dz.addEventListener('drop', e => {
+    e.preventDefault(); dz.classList.remove('over');
+    const f = e.dataTransfer.files[0];
+    if (f && f.type === 'application/pdf') processPDF(f);
+    else alert('PDF ফাইল দিন');
+  });
+  document.getElementById('file-input').addEventListener('change', e => {
+    if (e.target.files[0]) processPDF(e.target.files[0]);
+  });
+
+  let parsedData = {};
+
+  function log(msg, type='') {
+    const box = document.getElementById('log-box');
+    box.classList.add('show');
+    const line = document.createElement('div');
+    if (type) line.className = type;
+    line.textContent = msg;
+    box.appendChild(line);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function setProgress(pct, label, text) {
+    document.getElementById('prog-fill').style.width = pct + '%';
+    document.getElementById('prog-pct').textContent = pct + '%';
+    document.getElementById('prog-label-txt').textContent = label;
+    document.getElementById('prog-text').textContent = text;
+  }
+
+  // ── PDF Processing ────────────────────────────────────────────
+  async function processPDF(file) {
+    parsedData = {};
+    document.getElementById('preview-card').style.display = 'none';
+    document.getElementById('log-box').innerHTML = '';
+    document.getElementById('prog-wrap').classList.add('show');
+    document.getElementById('stats').classList.remove('show');
+    setProgress(5, 'PDF লোড হচ্ছে...', file.name);
+    try {
+      const buf = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+      const totalPages = pdf.numPages;
+      document.getElementById('s-pages').textContent = totalPages;
+      log(`📄 ${totalPages} পৃষ্ঠা পাওয়া গেছে`, 'ok');
+      setProgress(10, 'টেক্সট এক্সট্র্যাক্ট হচ্ছে...', '');
+
+      let fullText = '';
+      for (let i = 1; i <= totalPages; i++) {
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        fullText += content.items.map(it => it.str).join(' ') + '\n';
+        const pct = Math.round(10 + (i / totalPages) * 60);
+        setProgress(pct, `পৃষ্ঠা ${i}/${totalPages}`, `${pct}% সম্পন্ন`);
+      }
+
+      log(`✅ টেক্সট এক্সট্র্যাক্ট সম্পন্ন (${(fullText.length/1000).toFixed(1)}K chars)`, 'ok');
+      setProgress(72, 'ডেটা পার্স হচ্ছে...', 'রোল নম্বর খোঁজা হচ্ছে...');
+
+      parsedData = parseAllResults(fullText);
+
+      const total   = Object.keys(parsedData).length;
+      const passC   = Object.values(parsedData).filter(r => r.status === 'pass').length;
+      const referC  = Object.values(parsedData).filter(r => r.status === 'refer').length;
+
+      document.getElementById('s-total').textContent = total;
+      document.getElementById('s-pass').textContent  = passC;
+      document.getElementById('s-refer').textContent = referC;
+      document.getElementById('stats').classList.add('show');
+      log(`✅ পার্স সম্পন্ন: মোট ${total} | পাস ${passC} | রেফার ${referC}`, 'ok');
+      setProgress(100, '✅ সম্পন্ন!', 'পাবলিশ করতে নিচের বাটন চাপুন');
+      renderPreview(parsedData);
+      document.getElementById('preview-card').style.display = 'block';
+    } catch(err) {
+      log('❌ এরর: ' + err.message, 'err');
+      setProgress(0, '❌ ব্যর্থ', err.message);
+    }
+  }
+
+  // ── Parser ────────────────────────────────────────────────────
+  function parseAllResults(text) {
+    const results = {};
+    const flat = text.replace(/\s+/g, ' ');
+
+    // PASS: roll (gpa1: 3.27, gpa2: 3.13, ...)
+    const passRe = /(\d{5,8})\s*\(([^)]*gpa\d[^)]*)\)/g;
+    let m;
+    while ((m = passRe.exec(flat)) !== null) {
+      const roll = m[1];
+      const gpas = parseGPAs(m[2]);
+      if (Object.keys(gpas).length > 0) {
+        results[roll] = { status: 'pass', gpas, referred: [] };
+      }
+    }
+
+    // REFER: roll { gpa1: ref, ref_sub: 28541(T), 28554(T) }
+    const referRe = /(\d{5,8})\s*\{([^}]+)\}/g;
+    while ((m = referRe.exec(flat)) !== null) {
+      const roll = m[1];
+      const inner = m[2];
+      const refSubs = [];
+      const rsRe = /(\d{5})\s*\(T\)/gi; let rs;
+      while ((rs = rsRe.exec(inner)) !== null) refSubs.push(rs[1]);
+      const gpas = parseGPAs(inner);
+      const semCount = {};
+      refSubs.forEach(code => {
+        const info = SUBJECT_DB[code];
+        if (info) semCount[info.sem] = (semCount[info.sem]||0)+1;
+      });
+      const yearLoss = Object.values(semCount).some(c => c >= 4);
+      results[roll] = { status: 'refer', gpas, referred: refSubs, yearLoss };
+    }
+    return results;
+  }
+
+  function parseGPAs(str) {
+    const gpas = {};
+    const re = /(gpa\d+|cgpa)\s*:\s*([\d.]+)/gi; let m;
+    while ((m = re.exec(str)) !== null) gpas[m[1].toLowerCase()] = parseFloat(m[2]);
+    return gpas;
+  }
+
+  // Subject DB (for yearLoss calc)
+  const SUBJECT_DB = {
+    '28521':{sem:2},'28522':{sem:2},'28531':{sem:3},'28532':{sem:3},'28533':{sem:3},
+    '28541':{sem:4},'28542':{sem:4},'28543':{sem:4},'28544':{sem:4},
+    '28551':{sem:5},'28552':{sem:5},'28553':{sem:5},'28554':{sem:5},'28555':{sem:5},'28556':{sem:5},
+    '28561':{sem:6},'28562':{sem:6},'28563':{sem:6},'28564':{sem:6},'28565':{sem:6},'28566':{sem:6},
+    '28571':{sem:7},'28572':{sem:7},'28573':{sem:7},'28574':{sem:7},'28575':{sem:7},'28576':{sem:7},
+    '25911':{sem:1},'25912':{sem:1},'25921':{sem:2},'25922':{sem:3},'25931':{sem:3},
+    '26411':{sem:1},'26421':{sem:2},'26431':{sem:3},'26441':{sem:4},'26451':{sem:5},'26461':{sem:6},'26471':{sem:7},
+    '26712':{sem:1},'26721':{sem:2},'26731':{sem:3},'26741':{sem:4},'26751':{sem:5},'26761':{sem:6},'26771':{sem:7},
+    '26821':{sem:2},'26831':{sem:3},'26841':{sem:4},'26851':{sem:5},'26861':{sem:6},'26871':{sem:7},
+  };
+
+  // ── Preview ───────────────────────────────────────────────────
+  function renderPreview(data) {
+    const tbody = document.getElementById('preview-tbody');
+    tbody.innerHTML = '';
+    Object.entries(data).slice(0, 20).forEach(([roll, r]) => {
+      const tr = document.createElement('tr');
+      const g1 = r.gpas?.gpa1 != null ? r.gpas.gpa1 : '—';
+      const g2 = r.gpas?.gpa2 != null ? r.gpas.gpa2 : '—';
+      const refList = r.referred?.length > 0
+        ? r.referred.slice(0,3).join(', ') + (r.referred.length > 3 ? '...' : '') : '—';
+      tr.innerHTML = `
+        <td>${roll}</td>
+        <td><span class="${r.status==='pass'?'tag-pass':'tag-refer'}">${r.status==='pass'?'✅ Pass':'❌ Refer'}</span></td>
+        <td style="font-family:monospace">${g1}</td>
+        <td style="font-family:monospace">${g2}</td>
+        <td style="font-size:0.72rem;color:var(--muted)">${refList}</td>`;
+      tbody.appendChild(tr);
+    });
+  }
+
+  // ── Publish ───────────────────────────────────────────────────
+  async function publishToFirebase() {
+    const total = Object.keys(parsedData).length;
+    if (total === 0) {
+        alert('কোনো ডেটা নেই');
+        return;
+    }
+
+    const btn = document.getElementById('publish-btn');
+    btn.disabled = true;
+    btn.textContent = '⏳ আপলোড হচ্ছে...';
+
+    log(`🚀 Firebase এ ${total}টি রেকর্ড পাঠানো হচ্ছে...`, 'warn');
+
+    try {
+
+        // Upload in batches of 500
+        const entries = Object.entries(parsedData);
+        const batchSize = 500;
+
+        for (let i = 0; i < entries.length; i += batchSize) {
+            const batch = Object.fromEntries(
+                entries.slice(i, i + batchSize)
+            );
+
+            await db.ref('results').update(batch);
+
+            const done = Math.min(i + batchSize, entries.length);
+
+            log(`📤 ${done}/${entries.length} আপলোড হয়েছে`, 'ok');
+
+            setProgress(
+                Math.round((done / entries.length) * 100),
+                'আপলোড হচ্ছে...',
+                `${done}/${entries.length}`
+            );
+        }
+
+        const passCount = Object.values(parsedData)
+            .filter(r => r.status === 'pass').length;
+
+        const referCount = Object.values(parsedData)
+            .filter(r => r.status === 'refer').length;
+
+        await db.ref('meta').update({
+            publishedAt: new Date().toISOString(),
+            lastUploadCount: total
+        });
+
+        log(`🎉 সফলভাবে পাবলিশ হয়েছে! (${total} রেকর্ড)`, 'ok');
+
+        btn.textContent = '✅ পাবলিশ সম্পন্ন!';
+
+        setProgress(
+            100,
+            '🎉 সম্পন্ন!',
+            `${total}টি রেকর্ড Firebase এ সেভ হয়েছে`
+        );
+
+        loadMeta();
+
+    } catch (err) {
+
+        log('❌ আপলোড ব্যর্থ: ' + err.message, 'err');
+
+        btn.disabled = false;
+        btn.textContent = '🚀 Firebase এ পাবলিশ করুন';
+    }
+}
+
+  // ── Clear all data ────────────────────────────────────────────
+  async function clearAllData() {
+    const confirm1 = confirm('⚠️ সত্যিই সব ডেটা ডিলিট করবেন?');
+    if (!confirm1) return;
+    const confirm2 = confirm('🚨 এই কাজ undo করা যাবে না! নিশ্চিত?');
+    if (!confirm2) return;
+    try {
+      await db.ref('results/').remove();
+      await db.ref('meta/').remove();
+      alert('✅ সব ডেটা মুছে ফেলা হয়েছে।');
+      loadMeta();
+    } catch(err) {
+      alert('❌ ডিলিট ব্যর্থ: ' + err.message);
+    }
+  }
+</script>
+</body>
+</html>
