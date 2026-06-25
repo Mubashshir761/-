@@ -1,0 +1,1458 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>BTEB বাঁশ — জীবনে আর কত খাব ?</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap');
+
+:root {
+  --green: #00b894;
+  --green-dark: #00795f;
+  --green-glow: rgba(0,184,148,0.20);
+  --bg: #07100a;
+  --bg2: #0d1a10;
+  --bg3: #111f14;
+  --card: #0a1a0d;
+  --border: #1a2e1d;
+  --text: #dff0e2;
+  --text-muted: #5d8a65;
+  --accent: #4eedb5;
+  --red: #e17055;
+  --yellow: #fdcb6e;
+  --purple: #a29bfe;
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+
+body {
+  font-family: 'Hind Siliguri', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  background-image:
+    radial-gradient(ellipse 60% 40% at 15% 8%, rgba(0,184,148,0.06) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 50% at 85% 92%, rgba(0,121,95,0.05) 0%, transparent 60%);
+  -webkit-font-smoothing: antialiased;
+}
+
+header {
+  background: rgba(10,26,13,0.92);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  position: sticky;
+  top: 0;
+  z-index: 200;
+  backdrop-filter: blur(16px);
+}
+.logo-icon {
+  width: 40px; height: 40px; min-width: 40px;
+  background: linear-gradient(135deg, var(--green), var(--green-dark));
+  border-radius: 10px;
+  display: grid; place-items: center;
+  font-size: 20px;
+  box-shadow: 0 4px 18px var(--green-glow);
+}
+.logo-text { flex: 1; min-width: 0; }
+.logo-text h1 { font-size: clamp(0.9rem, 3.5vw, 1.15rem); font-weight: 700; color: var(--accent); line-height: 1.2; }
+.logo-text p { font-size: clamp(0.65rem, 2.5vw, 0.72rem); color: var(--text-muted); }
+.badge {
+  background: var(--green-glow);
+  border: 1px solid var(--green);
+  color: var(--green);
+  font-size: 0.65rem;
+  padding: 3px 9px;
+  border-radius: 20px;
+  font-family: 'JetBrains Mono', monospace;
+  white-space: nowrap;
+}
+
+main {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 24px 16px 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+}
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent, var(--green) 40%, transparent);
+}
+.card-title {
+  font-size: clamp(0.88rem, 3vw, 1rem);
+  font-weight: 600;
+  color: var(--accent);
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.step-badge {
+  background: var(--green);
+  color: #000;
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  display: grid; place-items: center;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.src-btn {
+  flex: 1;
+  padding: 10px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.88rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.src-btn.active {
+  border: 1.5px solid var(--green);
+  background: rgba(0,184,148,0.15);
+  color: var(--accent);
+}
+.src-btn.inactive {
+  border: 1.5px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+}
+
+#drop-zone {
+  border: 2px dashed var(--border);
+  border-radius: 12px;
+  padding: 28px 16px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.25s;
+}
+#drop-zone:hover, #drop-zone.drag-over {
+  border-color: var(--green);
+  background: var(--green-glow);
+}
+#drop-zone .upload-icon { font-size: 2rem; margin-bottom: 8px; }
+#drop-zone p { color: var(--text-muted); font-size: 0.85rem; line-height: 1.5; }
+#drop-zone strong { color: var(--text); }
+#pdf-input { display: none; }
+
+.file-info {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  background: rgba(0,184,148,0.07);
+  border: 1px solid var(--green);
+  border-radius: 10px;
+  padding: 11px 14px;
+  margin-top: 12px;
+}
+.file-info.show { display: flex; }
+.fi-icon { font-size: 1.4rem; }
+.fi-texts { flex: 1; min-width: 0; }
+.fi-name { font-size: 0.82rem; font-weight: 600; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fi-size { font-size: 0.72rem; color: var(--text-muted); }
+.btn-cancel {
+  background: transparent;
+  color: var(--red);
+  border: 1px solid var(--red);
+  font-family: inherit;
+  font-size: 0.78rem;
+  padding: 6px 12px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.progress-wrap { display: none; margin-top: 14px; }
+.progress-wrap.show { display: block; }
+.progress-label {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+  display: flex;
+  justify-content: space-between;
+}
+.progress-bar-bg { height: 5px; background: var(--border); border-radius: 99px; overflow: hidden; }
+.progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--green-dark), var(--accent));
+  border-radius: 99px;
+  width: 0%;
+  transition: width 0.3s ease;
+}
+.progress-text { font-size: 0.75rem; color: var(--text-muted); margin-top: 7px; font-family: 'JetBrains Mono', monospace; }
+
+.stats-row { display: none; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+.stats-row.show { display: grid; }
+.stat-box { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 11px 8px; text-align: center; }
+.stat-box .sv { font-size: clamp(1.1rem, 4vw, 1.4rem); font-weight: 700; color: var(--accent); font-family: 'JetBrains Mono', monospace; }
+.stat-box .sl { font-size: 0.68rem; color: var(--text-muted); margin-top: 3px; }
+
+#search-section { display: none; }
+#search-section.show { display: block; }
+
+.search-row { display: flex; gap: 10px; }
+.search-input {
+  flex: 1;
+  min-width: 0;
+  background: var(--bg2);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  color: var(--text);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1rem;
+  outline: none;
+  transition: border-color 0.2s;
+  -webkit-appearance: none;
+}
+.search-input:focus { border-color: var(--green); }
+.search-input::placeholder { color: var(--text-muted); font-family: 'Hind Siliguri', sans-serif; font-size: 0.88rem; }
+
+.btn {
+  background: linear-gradient(135deg, var(--green), var(--green-dark));
+  color: #000;
+  font-family: 'Hind Siliguri', sans-serif;
+  font-weight: 700;
+  font-size: 0.88rem;
+  padding: 12px 18px;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.btn:hover { transform: translateY(-1px); box-shadow: 0 5px 16px var(--green-glow); }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+.search-hint { margin-top: 10px; font-size: 0.75rem; color: var(--text-muted); line-height: 1.5; }
+.search-hint span { color: var(--accent); font-family: 'JetBrains Mono', monospace; }
+
+#result-area { margin-top: 18px; }
+
+.result-card {
+  background: linear-gradient(135deg, rgba(0,184,148,0.07), rgba(0,121,95,0.04));
+  border: 1px solid var(--green);
+  border-radius: 14px;
+  padding: 18px;
+  animation: fadeUp 0.35s ease;
+  overflow: hidden;
+}
+@keyframes fadeUp {
+  from { opacity:0; transform:translateY(8px); }
+  to { opacity:1; transform:translateY(0); }
+}
+.result-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.result-title { font-size: clamp(0.9rem, 3.5vw, 1.05rem); font-weight: 700; color: var(--accent); }
+.pass-badge {
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.pass-badge.pass { background: rgba(0,184,148,0.15); border: 1px solid var(--green); color: var(--green); }
+.pass-badge.fail { background: rgba(225,112,85,0.15); border: 1px solid var(--red); color: var(--red); }
+
+.sem-section { margin-top: 14px; }
+.sem-title {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-weight: 600;
+  margin-bottom: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.sem-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+}
+@media (max-width: 400px) {
+  .sem-grid { grid-template-columns: repeat(3, 1fr); }
+}
+.sem-box {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 6px;
+  text-align: center;
+  position: relative;
+}
+.sem-box.has-ref {
+  border-color: rgba(225,112,85,0.5);
+  background: rgba(225,112,85,0.05);
+}
+.sem-box .sem-label { font-size: 0.62rem; color: var(--text-muted); margin-bottom: 4px; }
+.sem-box .sem-val {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--accent);
+  font-family: 'JetBrains Mono', monospace;
+}
+.sem-box.has-ref .sem-val { color: var(--red); }
+.sem-box .sem-sub { font-size: 0.6rem; color: var(--text-muted); margin-top: 2px; }
+
+.cgpa-box {
+  background: rgba(0,184,148,0.08);
+  border: 1.5px solid var(--green);
+  border-radius: 10px;
+  padding: 12px;
+  text-align: center;
+  margin-top: 10px;
+}
+.cgpa-box .cl { font-size: 0.72rem; color: var(--text-muted); margin-bottom: 4px; }
+.cgpa-box .cv {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--accent);
+  font-family: 'JetBrains Mono', monospace;
+  line-height: 1;
+}
+
+.year-loss-banner {
+  margin-top: 14px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1.5px solid var(--yellow);
+  background: rgba(253,203,110,0.05);
+  animation: pulseYellow 2.5s ease-in-out infinite;
+}
+@keyframes pulseYellow {
+  0%, 100% { box-shadow: none; }
+  50% { box-shadow: 0 0 16px 3px rgba(253,203,110,0.18); }
+}
+.ylb-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  background: rgba(253,203,110,0.10);
+  border-bottom: 1px solid rgba(253,203,110,0.2);
+}
+.ylb-icon { font-size: 1.5rem; }
+.ylb-title { font-size: clamp(0.88rem, 3vw, 1rem); font-weight: 700; color: var(--yellow); }
+.ylb-body { padding: 13px 16px; font-size: 0.83rem; color: #f0d9a0; line-height: 1.65; }
+.ylb-body strong { color: var(--yellow); }
+.ylb-sems { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 7px; }
+.ylb-sem-tag {
+  background: rgba(253,203,110,0.12);
+  border: 1px solid rgba(253,203,110,0.35);
+  color: var(--yellow);
+  font-size: 0.73rem;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.refer-box {
+  margin-top: 14px;
+  border: 1px solid rgba(225,112,85,0.5);
+  border-radius: 10px;
+  overflow: hidden;
+  background: rgba(225,112,85,0.04);
+}
+.refer-title-bar {
+  padding: 9px 14px;
+  font-weight: 700;
+  font-size: 0.82rem;
+  color: var(--red);
+  background: rgba(225,112,85,0.10);
+  border-bottom: 1px solid rgba(225,112,85,0.2);
+}
+.refer-table { width: 100%; border-collapse: collapse; }
+.refer-table th {
+  padding: 7px 12px;
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  background: rgba(0,0,0,0.2);
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+.refer-table td {
+  padding: 9px 12px;
+  font-size: 0.8rem;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  word-break: break-word;
+}
+.refer-table tr:last-child td { border-bottom: none; }
+.refer-table tr:hover td { background: rgba(225,112,85,0.06); }
+.ref-code-td { font-family: 'JetBrains Mono', monospace; font-weight: 700; color: var(--red); white-space: nowrap; width: 80px; }
+.ref-sem-td { font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; width: 90px; text-align: right; }
+.refer-cards { display: none; }
+.refer-card-item { padding: 10px 14px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+.refer-card-item:last-child { border-bottom: none; }
+.rci-code { font-family: 'JetBrains Mono', monospace; font-weight: 700; color: var(--red); font-size: 0.85rem; margin-bottom: 3px; }
+.rci-name { font-size: 0.82rem; color: var(--text); margin-bottom: 2px; }
+.rci-sem { font-size: 0.7rem; color: var(--text-muted); }
+
+@media (max-width: 480px) {
+  .refer-table { display: none; }
+  .refer-cards { display: block; }
+}
+
+.card-gen-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 11px 16px;
+  background: linear-gradient(135deg, rgba(78,237,181,0.12), rgba(0,184,148,0.08));
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  color: var(--accent);
+  font-family: 'Hind Siliguri', sans-serif;
+  font-weight: 700;
+  font-size: 0.88rem;
+  cursor: pointer;
+  width: 100%;
+  justify-content: center;
+  transition: all 0.2s;
+}
+.card-gen-btn:hover { background: rgba(78,237,181,0.18); transform: translateY(-1px); }
+.card-gen-btn.fail-card { background: linear-gradient(135deg, rgba(225,112,85,0.12), rgba(200,80,60,0.08)); border-color: var(--red); color: var(--red); }
+.card-gen-btn.fail-card:hover { background: rgba(225,112,85,0.2); }
+
+.not-found { text-align: center; padding: 28px 16px; color: var(--text-muted); animation: fadeUp 0.3s ease; }
+.not-found .nf-icon { font-size: 2rem; margin-bottom: 8px; }
+.not-found p { font-size: 0.88rem; line-height: 1.6; }
+
+.how-step { display: flex; align-items: flex-start; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--border); }
+.how-step:last-child { border-bottom: none; }
+.hs-num {
+  width: 26px; height: 26px; min-width: 26px;
+  background: var(--green-glow);
+  border: 1px solid var(--green);
+  border-radius: 50%;
+  display: grid; place-items: center;
+  font-size: 0.75rem; font-weight: 700; color: var(--green);
+}
+.hs-text { font-size: 0.84rem; color: var(--text-muted); line-height: 1.55; }
+.hs-text strong { color: var(--text); }
+
+.dept-tag {
+  display: inline-block;
+  background: rgba(162,155,254,0.12);
+  border: 1px solid rgba(162,155,254,0.3);
+  color: var(--purple);
+  font-size: 0.7rem;
+  padding: 2px 9px;
+  border-radius: 12px;
+  font-family: 'JetBrains Mono', monospace;
+  margin: 3px;
+}
+
+footer { text-align: center; padding: 18px 16px; color: var(--text-muted); font-size: 0.72rem; border-top: 1px solid var(--border); line-height: 1.8; }
+footer a { color: var(--green); text-decoration: none; }
+
+.modal-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.85); z-index: 1000;
+  align-items: center; justify-content: center;
+  padding: 16px; backdrop-filter: blur(8px);
+}
+.modal-overlay.show { display: flex; }
+.modal-box {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 16px; padding: 22px;
+  width: 100%; max-width: 480px;
+  max-height: 90vh; overflow-y: auto; position: relative;
+}
+.modal-box::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--green) 40%, transparent);
+}
+.modal-title { font-size: 1rem; font-weight: 700; color: var(--accent); margin-bottom: 18px; display: flex; align-items: center; gap: 8px; }
+.modal-close {
+  position: absolute; top: 16px; right: 16px;
+  background: transparent; border: 1px solid var(--border);
+  color: var(--text-muted); width: 28px; height: 28px;
+  border-radius: 50%; cursor: pointer; font-size: 0.85rem;
+  display: grid; place-items: center; transition: all 0.2s;
+}
+.modal-close:hover { border-color: var(--red); color: var(--red); }
+.form-group { margin-bottom: 14px; }
+.form-label { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 6px; display: block; }
+.form-input {
+  width: 100%; background: var(--bg2); border: 1.5px solid var(--border);
+  border-radius: 9px; padding: 10px 13px; color: var(--text);
+  font-family: 'Hind Siliguri', sans-serif; font-size: 0.9rem; outline: none; transition: border-color 0.2s;
+}
+.form-input:focus { border-color: var(--green); }
+.photo-upload-zone {
+  border: 2px dashed var(--border); border-radius: 10px; padding: 16px;
+  text-align: center; cursor: pointer; transition: all 0.2s;
+  min-height: 80px; display: flex; align-items: center; justify-content: center;
+  flex-direction: column; gap: 6px;
+}
+.photo-upload-zone:hover { border-color: var(--green); background: var(--green-glow); }
+.photo-upload-zone .puz-icon { font-size: 1.6rem; }
+.photo-upload-zone p { font-size: 0.78rem; color: var(--text-muted); }
+.photo-upload-zone img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 2px solid var(--green); }
+#photo-file-input { display: none; }
+.btn-generate {
+  width: 100%; background: linear-gradient(135deg, var(--green), var(--green-dark));
+  color: #000; font-family: 'Hind Siliguri', sans-serif; font-weight: 700;
+  font-size: 0.95rem; padding: 13px; border: none; border-radius: 10px;
+  cursor: pointer; transition: all 0.2s; margin-top: 6px;
+}
+.btn-generate:hover { transform: translateY(-1px); box-shadow: 0 6px 20px var(--green-glow); }
+.btn-generate.fail-gen { background: linear-gradient(135deg, #e17055, #c0392b); }
+#card-preview-area { display: none; margin-top: 18px; text-align: center; }
+#card-preview-area.show { display: block; }
+#card-canvas { display: none; }
+#card-img { width: 100%; max-width: 500px; border-radius: 16px; box-shadow: 0 12px 40px rgba(0,0,0,0.6); display: block; margin: 0 auto; -webkit-touch-callout: default; }
+.save-hint { font-size: 0.75rem; color: var(--text-muted); margin-top: 10px; }
+.save-hint strong { color: var(--accent); }
+.card-download-row { display: flex; gap: 10px; margin-top: 12px; justify-content: center; flex-wrap: wrap; }
+.btn-dl {
+  background: linear-gradient(135deg, var(--green), var(--green-dark));
+  color: #000; font-family: 'Hind Siliguri', sans-serif; font-weight: 700;
+  font-size: 0.85rem; padding: 10px 20px; border: none; border-radius: 9px;
+  cursor: pointer; text-decoration: none; transition: all 0.2s;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.btn-dl:hover { transform: translateY(-1px); }
+.btn-dl.secondary { background: transparent; border: 1px solid var(--border); color: var(--text-muted); }
+.btn-dl.secondary:hover { border-color: var(--green); color: var(--accent); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-icon">🎋</div>
+  <div class="logo-text">
+    <h1>আমার বাঁশ খুঁজতে আসলাম</h1>
+    <p>বাঘ কখনো Cgpa নিয়ে চিন্তা করেনা</p>
+  </div>
+  <div class="badge">v4.0</div>
+</header>
+
+<main>
+
+  <div class="card" id="source-toggle-card">
+    <div class="card-title">📡 এত পড়ালেখা করে কি হবে একদিন তো মরেই যাবি</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+      <button id="btn-firebase" class="src-btn active" onclick="setSource('firebase')">🔥 অনলাইন</button>
+      <button id="btn-pdf" class="src-btn inactive" onclick="setSource('pdf')">📄 নিজে PDF আপলোড</button>
+    </div>
+    <div id="firebase-status" style="font-size:0.82rem;color:var(--text-muted)">⏳ আরে বৎস একটু অপেক্ষা কর তোর বাঁশ লোডিং হচ্ছে...</div>
+  </div>
+
+  <div class="card" id="pdf-upload-card" style="display:none">
+    <div class="card-title"><div class="step-badge">১</div> পিডিএফ রেজাল্ট ফাইল আপলোড করুন</div>
+    <div id="drop-zone" onclick="document.getElementById('pdf-input').click()">
+      <div class="upload-icon">📄</div>
+      <p><strong>ক্লিক করুন</strong> অথবা ফাইল এখানে টেনে আনুন</p>
+      <p style="margin-top:5px;font-size:0.75rem;">শুধুমাত্র PDF ফাইল সাপোর্টেড</p>
+    </div>
+    <input type="file" id="pdf-input" accept=".pdf">
+    <div class="file-info" id="file-info">
+      <div class="fi-icon">📄</div>
+      <div class="fi-texts">
+        <div class="fi-name" id="fi-name">—</div>
+        <div class="fi-size" id="fi-size">—</div>
+      </div>
+      <button class="btn-cancel" onclick="resetApp()">✕ বাতিল</button>
+    </div>
+    <div class="progress-wrap" id="progress-wrap">
+      <div class="progress-label">
+        <span id="prog-label">পিডিএফ পড়া হচ্ছে...</span>
+        <span id="prog-pct" style="font-family:'JetBrains Mono',monospace;font-size:0.75rem">0%</span>
+      </div>
+      <div class="progress-bar-bg"><div class="progress-bar-fill" id="prog-fill"></div></div>
+      <div class="progress-text" id="prog-text">অপেক্ষা করুন...</div>
+    </div>
+    <div class="stats-row" id="stats-row">
+      <div class="stat-box"><div class="sv" id="stat-pages">0</div><div class="sl">Total Pages</div></div>
+      <div class="stat-box"><div class="sv" id="stat-students">0</div><div class="sl">Total Students</div></div>
+      <div class="stat-box"><div class="sv" id="stat-chars">0</div><div class="sl">Characters (K)</div></div>
+    </div>
+  </div>
+
+  <div class="card" id="search-section">
+    <div class="card-title"><div class="step-badge">🔍</div> রোল নম্বর দিয়ে বাঁশ খুঁজুন</div>
+    <div class="search-row">
+      <input type="text" class="search-input" id="roll-input"
+        placeholder="রোল নম্বর লিখুন..."
+        onkeydown="if(event.key==='Enter') searchResult()"
+        inputmode="numeric">
+      <button class="btn" id="search-btn" onclick="searchResult()">🔍 বাঁশ খুঁজুন</button>
+    </div>
+    <div class="search-hint">
+      লা ইলাহা ইল্লা আনতা, সুবহানাকা, ইন্নি কুনতু মিনায-যালিমীন।<span> আল্লাহ এই বারের মত পাস করাই দিও</span> — এই সময় কেউ মুনাফিক থাকে না 🥶
+    </div>
+    <div id="result-area"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">ℹ️ কীভাবে ব্যবহার করবেন</div>
+    <div class="how-step"><div class="hs-num">১</div><div class="hs-text"><strong>BTEB ওয়েবসাইট থেকে</strong> আপনার পরীক্ষার PDF রেজাল্ট ডাউনলোড করুন</div></div>
+    <div class="how-step"><div class="hs-num">২</div><div class="hs-text"><strong>উপরের বক্সে</strong> সেই PDF ফাইলটি আপলোড করুন</div></div>
+    <div class="how-step"><div class="hs-num">৩</div><div class="hs-text"><strong>রোল নম্বর</strong> টাইপ করে সার্চ করুন</div></div>
+    <div class="how-step"><div class="hs-num">৪</div><div class="hs-text"><strong>সকল সেমিস্টারের GPA</strong> আলাদাভাবে দেখা যাবে</div></div>
+    <div class="how-step"><div class="hs-num">৫</div><div class="hs-text"><strong>কার্ড জেনারেট বাটন</strong> চাপুন — ফানি কার্ড বানান 🎴</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🏫 সাপোর্টেড ডিপার্টমেন্ট</div>
+    <div style="display:flex;flex-wrap:wrap;">
+      <span class="dept-tag">Civil (64)</span>
+      <span class="dept-tag">Electrical (67)</span>
+      <span class="dept-tag">Electronics (68)</span>
+      <span class="dept-tag">Mechanical (70)</span>
+      <span class="dept-tag">Power (71)</span>
+      <span class="dept-tag">CST (85)</span>
+    </div>
+    <p style="margin-top:10px;font-size:0.77rem;color:var(--text-muted);">৭টি সেমিস্টারের GPA আলাদাভাবে দেখানো হবে।</p>
+  </div>
+
+</main>
+
+<footer>
+  👨‍💻 Developed by <strong>Md.Mubashshir Alam</strong><br>
+  <a href="https://www.facebook.com/share/1CGVGMMPg6/" target="_blank">🔗 Facebook Profile</a>
+</footer>
+
+<!-- Card Modal -->
+<div class="modal-overlay" id="card-modal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-title">🎴 বৎস মারা খেলা কিন্তু কার্ড নেবে না তা কি করে হয়</div>
+    <div class="form-group">
+      <label class="form-label">আপনার পুরো নাম লিখুন</label>
+      <input type="text" class="form-input" id="card-name" placeholder="যেমন: MD.Mubashshir Alam">
+    </div>
+    <div class="form-group">
+      <label class="form-label">প্রোফাইল ছবি আপলোড করুন (ঐচ্ছিক)</label>
+      <div class="photo-upload-zone" id="photo-zone" onclick="document.getElementById('photo-file-input').click()">
+        <div class="puz-icon">🤳</div>
+        <p>ক্লিক করে ছবি বেছে নিন</p>
+      </div>
+      <input type="file" id="photo-file-input" accept="image/*">
+    </div>
+    <button class="btn-generate" id="btn-gen-card" onclick="generateCard()">✨ কার্ড বানাও</button>
+    <div id="card-preview-area">
+      <canvas id="card-canvas"></canvas>
+      <img id="card-img" alt="BTEB Card">
+      <p class="save-hint">📱 ছবিটা <strong>ধরে রাখুন</strong> → গ্যালারিতে সেভ করুন</p>
+      <div class="card-download-row">
+        <button class="btn-dl" onclick="downloadCard()">📥 ডাউনলোড করুন</button>
+        <button class="btn-dl secondary" onclick="closeModal()">✕ বন্ধ করুন</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+const SUBJECT_DB = {
+  '21011':{ name:'Engineering Drawing', sem:1 },
+  '25711':{ name:'Bangla-I', sem:1 },
+  '25712':{ name:'English-I', sem:1 },
+  '25721':{ name:'Bangla-II', sem:2 },
+  '25722':{ name:'English-II', sem:2 },
+  '25811':{ name:'Social Science', sem:2 },
+  '25812':{ name:'Physical Education & Life Skills', sem:1 },
+  '25831':{ name:'Business Communication', sem:3 },
+  '25841':{ name:'Accounting', sem:4 },
+  '25851':{ name:'Principles of Marketing', sem:6 },
+  '25852':{ name:'Industrial Management', sem:5 },
+  '25853':{ name:'Innovation & Entrepreneurship', sem:7 },
+  '25911':{ name:'Mathematics-I', sem:1 },
+  '25912':{ name:'Physics-I', sem:1 },
+  '25913':{ name:'Chemistry', sem:2 },
+  '25921':{ name:'Mathematics-II', sem:2 },
+  '25922':{ name:'Physics-II', sem:3 },
+  '25931':{ name:'Mathematics-III', sem:3 },
+  '26711':{ name:'Basic Electricity', sem:1 },
+  '26811':{ name:'Basic Electronics', sem:2 },
+  '27011':{ name:'Basic Workshop Practice', sem:1 },
+  '28511':{ name:'Computer Office Application', sem:3 },
+  '28521':{ name:'Python Programming', sem:2 },
+  '28522':{ name:'Computer Graphics Design-I', sem:2 },
+  '28531':{ name:'Application Development Using Python', sem:3 },
+  '28532':{ name:'Computer Graphics Design-II', sem:3 },
+  '28533':{ name:'IT Support Services', sem:3 },
+  '28541':{ name:'Java Programming', sem:4 },
+  '28542':{ name:'Data Structure & Algorithm', sem:4 },
+  '28543':{ name:'Computer Peripherals & Interfacing', sem:4 },
+  '28544':{ name:'Web Design & Development-I', sem:4 },
+  '28551':{ name:'Application Development Using Java', sem:5 },
+  '28552':{ name:'Web Design & Development-II', sem:5 },
+  '28553':{ name:'Computer Architecture & Microprocessor', sem:5 },
+  '28554':{ name:'Data Communication', sem:5 },
+  '28555':{ name:'Operating System', sem:5 },
+  '28556':{ name:'Project Work-I', sem:5 },
+  '28561':{ name:'Database Management System', sem:6 },
+  '28562':{ name:'Computer Networking', sem:6 },
+  '28563':{ name:'Sensor & IoT System', sem:6 },
+  '28564':{ name:'Microcontroller Based System Design', sem:6 },
+  '28565':{ name:'Surveillance Security System', sem:6 },
+  '28566':{ name:'Web Development Project', sem:6 },
+  '28567':{ name:'Programming in C', sem:5 },
+  '28571':{ name:'Digital Marketing Technique', sem:7 },
+  '28572':{ name:'Network Administration & Services', sem:7 },
+  '28573':{ name:'Cyber Security & Ethics', sem:7 },
+  '28574':{ name:'Apps Development Project', sem:7 },
+  '28575':{ name:'Multimedia & Animation', sem:7 },
+  '28576':{ name:'Project Work-II', sem:7 },
+  '29041':{ name:'Environmental Studies', sem:4 },
+  '26411':{ name:'Civil Engineering Materials', sem:1 },
+  '26421':{ name:'Civil Engineering Drawing', sem:2 },
+  '26431':{ name:'Structural Mechanics', sem:3 },
+  '26432':{ name:'Surveying-I', sem:3 },
+  '26433':{ name:'Construction Process-I', sem:3 },
+  '26441':{ name:'Construction Process-II', sem:4 },
+  '26442':{ name:'Estimating & Costing-I', sem:4 },
+  '26443':{ name:'Civil CAD-I', sem:4 },
+  '26444':{ name:'Surveying-II', sem:4 },
+  '26445':{ name:'Geotechnical Engineering', sem:4 },
+  '26446':{ name:'Hydrology', sem:4 },
+  '26451':{ name:'Foundation Engineering', sem:5 },
+  '26452':{ name:'Civil CAD-II', sem:5 },
+  '26453':{ name:'Surveying-III', sem:5 },
+  '26454':{ name:'Theory of Structure', sem:5 },
+  '26455':{ name:'Water Supply Engineering', sem:5 },
+  '26456':{ name:'Hydraulics', sem:5 },
+  '26461':{ name:'Water Resources Engineering', sem:6 },
+  '26462':{ name:'Advance Surveying', sem:6 },
+  '26463':{ name:'Transportation Engineering-I', sem:6 },
+  '26464':{ name:'Design of Structure-I', sem:6 },
+  '26471':{ name:'Civil Engineering Project', sem:7 },
+  '26472':{ name:'Sanitary Engineering', sem:7 },
+  '26473':{ name:'Transportation Engineering-II', sem:7 },
+  '26474':{ name:'Design of Structure-II', sem:7 },
+  '26475':{ name:'Estimating & Costing-II', sem:7 },
+  '26712':{ name:'Electrical Engineering Materials', sem:1 },
+  '26721':{ name:'Electrical Circuits-I', sem:2 },
+  '26722':{ name:'Electrical Engineering Drawing', sem:2 },
+  '26731':{ name:'Electrical Circuits-II', sem:3 },
+  '26732':{ name:'Electrical Appliances', sem:3 },
+  '26741':{ name:'Electrical Installation & Estimating', sem:4 },
+  '26742':{ name:'DC Machine', sem:4 },
+  '26751':{ name:'Generation of Electrical Power', sem:5 },
+  '26752':{ name:'Electrical & Electronic Measurements-I', sem:5 },
+  '26753':{ name:'Testing & Maintenance of Electrical Equipments', sem:5 },
+  '26761':{ name:'AC Machine-I', sem:6 },
+  '26762':{ name:'Transmission & Distribution-I', sem:6 },
+  '26763':{ name:'Electrical & Electronic Measurements-II', sem:6 },
+  '26771':{ name:'AC Machine-II', sem:7 },
+  '26772':{ name:'Transmission & Distribution-II', sem:7 },
+  '26773':{ name:'Switch Gear and Protection', sem:7 },
+  '26821':{ name:'Electronic Devices and Circuits', sem:2 },
+  '26831':{ name:'Digital Electronics-I', sem:3 },
+  '26832':{ name:'Power Electronics', sem:3 },
+  '26833':{ name:'Industrial Electronics', sem:3 },
+  '26841':{ name:'Digital Electronics-II', sem:4 },
+  '26842':{ name:'Communication Engineering', sem:6 },
+  '26843':{ name:'Networks, Filters and Transmission Lines', sem:4 },
+  '26844':{ name:'Electronic Servicing', sem:4 },
+  '26845':{ name:'Digital Electronics', sem:4 },
+  '26851':{ name:'Television Engineering', sem:5 },
+  '26852':{ name:'Electronic Appliances', sem:5 },
+  '26853':{ name:'Microprocessor & Microcontroller', sem:5 },
+  '26861':{ name:'TV Studio and Broadcasting', sem:6 },
+  '26862':{ name:'Microcontroller and Embedded System', sem:6 },
+  '26863':{ name:'PCB Design and Prototyping', sem:6 },
+  '26871':{ name:'Microwave Radar and Navigation Aids', sem:7 },
+  '26872':{ name:'Industrial Automation and PLC', sem:7 },
+  '26873':{ name:'Control System and Robotics', sem:7 },
+  '26874':{ name:'Electronic Project', sem:7 },
+};
+
+function getSubjectInfo(code) {
+  return SUBJECT_DB[String(code).replace(/\(T\)|\(P\)/gi,'').trim()] || null;
+}
+
+const FB_CONFIG = {
+  apiKey: "AIzaSyAKOrSCipM2F_tlvDs1aykWwAp4nrTNjlQ",
+  authDomain: "bteb-result-58263.firebaseapp.com",
+  databaseURL: "https://bteb-result-58263-default-rtdb.firebaseio.com",
+  projectId: "bteb-result-58263",
+  storageBucket: "bteb-result-58263.firebasestorage.app",
+  messagingSenderId: "239959135921",
+  appId: "1:239959135921:web:1d0e4ad5f0fd1d9f227490"
+};
+firebase.initializeApp(FB_CONFIG);
+const db = firebase.database();
+
+let dataSource = 'firebase';
+let firebaseData = {};
+let pdfText = '';
+let rollMap = {};
+let currentCardData = null;
+let userPhotoDataUrl = null;
+
+function normaliseEntry(raw) {
+  if (!raw || typeof raw !== 'object') return raw;
+  let referred = [];
+  if (raw.referred) {
+    if (Array.isArray(raw.referred)) referred = raw.referred.filter(Boolean);
+    else if (typeof raw.referred === 'object') referred = Object.values(raw.referred).filter(Boolean);
+  }
+  let gpas = {};
+  if (raw.gpas && typeof raw.gpas === 'object') gpas = raw.gpas;
+  return { status: raw.status || 'unknown', gpas, referred, yearLoss: raw.yearLoss || false };
+}
+
+function setSource(src) {
+  dataSource = src;
+  const fbBtn = document.getElementById('btn-firebase');
+  const pdfBtn = document.getElementById('btn-pdf');
+  const pdfCard = document.getElementById('pdf-upload-card');
+  if (src === 'firebase') {
+    fbBtn.className = 'src-btn active';
+    pdfBtn.className = 'src-btn inactive';
+    pdfCard.style.display = 'none';
+    document.getElementById('search-section').classList.add('show');
+    loadFirebaseData();
+  } else {
+    pdfBtn.className = 'src-btn active';
+    fbBtn.className = 'src-btn inactive';
+    pdfCard.style.display = 'block';
+    document.getElementById('firebase-status').textContent = '📄 ম্যানুয়াল PDF মোড সক্রিয়';
+  }
+}
+
+function loadFirebaseData() {
+  const status = document.getElementById('firebase-status');
+  status.textContent = '⏳ আরে বৎস একটু অপেক্ষা কর তোর বাঁশ লোডিং হচ্ছে';
+  status.style.color = 'var(--text-muted)';
+  db.ref('results/').once('value').then(snap => {
+    const val = snap.val();
+    if (val && typeof val === 'object') {
+      firebaseData = {};
+      Object.entries(val).forEach(([roll, entry]) => {
+        firebaseData[roll] = normaliseEntry(entry);
+      });
+      const total = Object.keys(firebaseData).length;
+      status.textContent = `✅ ${total} জন ভক্তের ডেটা লোড হয়েছে — বাঁশ সার্চ কর`;
+      status.style.color = 'var(--green)';
+      document.getElementById('search-section').classList.add('show');
+      setTimeout(() => document.getElementById('roll-input').focus(), 300);
+    } else {
+      status.textContent = '⚠️ Firebase এ কোনো ডেটা নেই — PDF মোড ব্যবহার করুন';
+      status.style.color = 'var(--yellow)';
+    }
+  }).catch(err => {
+    status.textContent = '❌ Firebase লোড ব্যর্থ: ' + err.message;
+    status.style.color = 'var(--red)';
+  });
+}
+
+window.addEventListener('DOMContentLoaded', () => loadFirebaseData());
+
+const dz = document.getElementById('drop-zone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+dz.addEventListener('drop', e => {
+  e.preventDefault(); dz.classList.remove('drag-over');
+  const f = e.dataTransfer.files[0];
+  if (f && f.type === 'application/pdf') processPDF(f);
+});
+document.getElementById('pdf-input').addEventListener('change', e => {
+  if (e.target.files[0]) processPDF(e.target.files[0]);
+});
+document.getElementById('photo-file-input').addEventListener('change', e => {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    userPhotoDataUrl = ev.target.result;
+    document.getElementById('photo-zone').innerHTML =
+      `<img src="${userPhotoDataUrl}" alt="photo"><p style="color:var(--accent);font-size:0.75rem;">ছবি সেট হয়েছে ✓</p>`;
+  };
+  reader.readAsDataURL(file);
+});
+
+async function processPDF(file) {
+  document.getElementById('fi-name').textContent = file.name;
+  document.getElementById('fi-size').textContent = formatBytes(file.size);
+  document.getElementById('file-info').classList.add('show');
+  document.getElementById('drop-zone').style.display = 'none';
+  document.getElementById('progress-wrap').classList.add('show');
+  setProgress(5, 'PDF লোড হচ্ছে...', 'একটু অপেক্ষা করুন...');
+  try {
+    const buf = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+    const total = pdf.numPages;
+    document.getElementById('stat-pages').textContent = total;
+    setProgress(15, total + ' পৃষ্ঠা পাওয়া গেছে', 'টেক্সট বের করা হচ্ছে...');
+    let full = '';
+    for (let i = 1; i <= total; i++) {
+      const page = await pdf.getPage(i);
+      const content = await page.getTextContent();
+      full += content.items.map(it => it.str).join(' ') + '\n';
+      const pct = Math.round(15 + (i / total) * 75);
+      setProgress(pct, `পৃষ্ঠা ${i}/${total}`, pct + '% সম্পন্ন');
+    }
+    pdfText = full;
+    buildRollMap();
+    const rollCount = Object.keys(rollMap).length;
+    document.getElementById('stat-students').textContent = rollCount;
+    document.getElementById('stat-chars').textContent = (pdfText.length / 1000).toFixed(1) + 'K';
+    setProgress(100, '✅ প্রস্তুত!', 'পিডিএফ সফলভাবে পড়া হয়েছে');
+    document.getElementById('stats-row').classList.add('show');
+    document.getElementById('search-section').classList.add('show');
+    setTimeout(() => document.getElementById('roll-input').focus(), 400);
+  } catch (err) {
+    setProgress(0, '❌ সমস্যা হয়েছে', err.message);
+  }
+}
+
+function setProgress(pct, label, text) {
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-pct').textContent = pct + '%';
+  document.getElementById('prog-label').textContent = label;
+  document.getElementById('prog-text').textContent = text;
+}
+
+function buildRollMap() {
+  rollMap = {};
+  const flat = pdfText.replace(/\s+/g, ' ');
+  const passRe = /(\d{5,8})\s*\(([^)]*gpa\d[^)]*)\)/g;
+  let m;
+  while ((m = passRe.exec(flat)) !== null) {
+    if (!rollMap[m[1]]) rollMap[m[1]] = { status: 'pass', raw: m[0] };
+  }
+  const referRe = /(\d{5,8})\s*\{([^}]+)\}/g;
+  while ((m = referRe.exec(flat)) !== null) {
+    rollMap[m[1]] = { status: 'refer', raw: m[0] };
+  }
+}
+
+function formatBytes(b) {
+  if (b < 1048576) return (b/1024).toFixed(1) + ' KB';
+  return (b/1048576).toFixed(1) + ' MB';
+}
+
+function resetApp() {
+  pdfText = ''; rollMap = {};
+  document.getElementById('pdf-input').value = '';
+  document.getElementById('file-info').classList.remove('show');
+  document.getElementById('drop-zone').style.display = '';
+  document.getElementById('progress-wrap').classList.remove('show');
+  document.getElementById('stats-row').classList.remove('show');
+  document.getElementById('result-area').innerHTML = '';
+  document.getElementById('roll-input').value = '';
+}
+
+function searchResult() {
+  const roll = document.getElementById('roll-input').value.trim();
+  const area = document.getElementById('result-area');
+  if (!roll) { area.innerHTML = ''; return; }
+  if (dataSource === 'firebase') searchFirebase(roll, area);
+  else searchPDF(roll, area);
+}
+
+function searchFirebase(roll, area) {
+  if (Object.keys(firebaseData).length === 0) {
+    area.innerHTML = notFoundHTML('⏳', 'Firebase ডেটা লোড হয়নি। একটু অপেক্ষা করুন।');
+    return;
+  }
+  const data = firebaseData[roll];
+  if (data) { area.innerHTML = renderFirebaseResult(roll, data); return; }
+  const partials = Object.keys(firebaseData).filter(k => k.includes(roll));
+  if (partials.length > 0 && partials.length <= 20) {
+    area.innerHTML = `<div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:10px;font-family:'JetBrains Mono',monospace">আংশিক মিল: <span style="color:var(--accent)">${partials.length}</span>টি</div>
+      <div style="display:flex;flex-direction:column;gap:12px">${partials.map(k => renderFirebaseResult(k, firebaseData[k])).join('')}</div>`;
+    return;
+  }
+  area.innerHTML = notFoundHTML('🔍', `রোল <strong style="color:var(--accent);font-family:'JetBrains Mono',monospace">${esc(roll)}</strong> Firebase এ নেই।`);
+}
+
+function searchPDF(roll, area) {
+  if (Object.keys(rollMap).length === 0) {
+    area.innerHTML = notFoundHTML('📄', 'আগে PDF আপলোড করুন।');
+    return;
+  }
+  const entry = rollMap[roll];
+  if (entry) { area.innerHTML = renderPDFResult(roll, entry.raw); return; }
+  const partials = Object.keys(rollMap).filter(k => k.includes(roll));
+  if (partials.length > 0) {
+    area.innerHTML = `<div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:10px">আংশিক মিল: <span style="color:var(--accent)">${partials.length}</span>টি</div>
+      <div style="display:flex;flex-direction:column;gap:12px">${partials.slice(0,10).map(k => renderPDFResult(k, rollMap[k].raw)).join('')}</div>`;
+    return;
+  }
+  area.innerHTML = notFoundHTML('🔍', `রোল <strong style="color:var(--accent);font-family:'JetBrains Mono',monospace">${esc(roll)}</strong> এই PDF-এ নেই।`);
+}
+
+function notFoundHTML(icon, msg) {
+  return `<div class="not-found"><div class="nf-icon">${icon}</div><p>${msg}</p></div>`;
+}
+
+const GPA_KEY_LABELS = {
+  gpa1: 'Sem 1 GPA', gpa2: 'Sem 2 GPA', gpa3: 'Sem 3 GPA',
+  gpa4: 'Sem 4 GPA', gpa5: 'Sem 5 GPA', gpa6: 'Sem 6 GPA',
+  gpa7: 'Sem 7 GPA', cgpa: 'CGPA'
+};
+
+function renderFirebaseResult(roll, data) {
+  const isPass = data.status === 'pass';
+  const badge = isPass
+    ? `<div class="pass-badge pass">😊 পাশ করেছেন</div>`
+    : `<div class="pass-badge fail">🧑‍✈️ বাঁশ খেয়েছেন</div>`;
+  const semHtml = buildSemesterHtml(data.gpas, data.referred, isPass);
+  const refHtml = buildRefHtml(isPass, data.referred);
+  const yearLossHtml = buildYearLossHtml(isPass, data.referred);
+  const cgpa = data.gpas?.cgpa || data.gpas?.gpa4 || '';
+  const cardBtn = isPass
+    ? `<button class="card-gen-btn" onclick="openCardModal('${esc(roll)}','pass','${cgpa}')">🎴 কি বৎস খালি হাতে চলে যাচ্ছ!</button>`
+    : `<button class="card-gen-btn fail-card" onclick="openCardModal('${esc(roll)}','refer','${cgpa}')">🎴 বাঁশ কার্ড বানাও 💀</button>`;
+  return `<div class="result-card">
+    <div class="result-header"><div class="result-title">📋 রোল: ${esc(roll)}</div>${badge}</div>
+    ${semHtml}${refHtml}${yearLossHtml}${cardBtn}
+  </div>`;
+}
+
+function renderPDFResult(roll, raw) {
+  const res = parsePDFResult(roll, raw);
+  const isPass = res.status === 'pass';
+  const badge = isPass
+    ? `<div class="pass-badge pass">😊 পাশ করেছেন</div>`
+    : res.status === 'refer'
+    ? `<div class="pass-badge fail">🧑‍✈️ বাঁশ খেয়েছেন</div>`
+    : '';
+  const semHtml = buildSemesterHtml(res.gpas, res.refSubs, isPass);
+  const refHtml = buildRefHtml(isPass, res.refSubs);
+  const yearLossHtml = buildYearLossHtml(isPass, res.refSubs);
+  const cgpa = res.gpas?.cgpa || '';
+  const cardBtn = res.status === 'pass'
+    ? `<button class="card-gen-btn" onclick="openCardModal('${esc(roll)}','pass','${cgpa}')">🎴 বৎস তোর কপাল খুলে গেছে এখানে চাপ দে!</button>`
+    : res.status === 'refer'
+    ? `<button class="card-gen-btn fail-card" onclick="openCardModal('${esc(roll)}','refer','${cgpa}')">🎴 bamboo বাবা আছে তো — এখানে চাপ দে 💀</button>`
+    : '';
+  return `<div class="result-card">
+    <div class="result-header"><div class="result-title">📋 রোল: ${esc(roll)}</div>${badge}</div>
+    ${semHtml}${refHtml}${yearLossHtml}${cardBtn}
+  </div>`;
+}
+
+function buildSemesterHtml(gpas, refSubs, isPass) {
+  if (!gpas || Object.keys(gpas).length === 0) return '';
+  const refSems = new Set();
+  if (!isPass && refSubs && refSubs.length > 0) {
+    refSubs.forEach(code => {
+      const info = getSubjectInfo(code);
+      if (info) refSems.add(info.sem);
+    });
+  }
+  let boxes = '';
+  for (let s = 1; s <= 7; s++) {
+    const key = `gpa${s}`;
+    const val = gpas[key];
+    if (val === undefined || val === null) continue;
+    const hasRef = refSems.has(s);
+    const displayVal = (typeof val === 'number') ? val.toFixed(2) : String(val);
+    boxes += `<div class="sem-box${hasRef ? ' has-ref' : ''}">
+      <div class="sem-label">Sem ${s}</div>
+      <div class="sem-val">${esc(displayVal)}</div>
+      ${hasRef ? '<div class="sem-sub">রেফার ⚠️</div>' : ''}
+    </div>`;
+  }
+  const cgpaVal = gpas['cgpa'];
+  const cgpaHtml = cgpaVal != null
+    ? `<div class="cgpa-box"><div class="cl">সার্বিক CGPA</div><div class="cv">${typeof cgpaVal === 'number' ? cgpaVal.toFixed(2) : cgpaVal}</div></div>`
+    : '';
+  if (!boxes && !cgpaHtml) return '';
+  return `<div class="sem-section">
+    <div class="sem-title">সেমিস্টার ভিত্তিক GPA</div>
+    <div class="sem-grid">${boxes}</div>
+    ${cgpaHtml}
+  </div>`;
+}
+
+function buildRefHtml(isPass, refSubs) {
+  if (isPass || !refSubs || refSubs.length === 0) return '';
+  const rows = refSubs.map(code => {
+    const info = getSubjectInfo(String(code));
+    return { code, name: info ? info.name : 'অজানা বিষয়', sem: info ? 'Sem ' + info.sem : '—' };
+  });
+  const tableRows = rows.map(r =>
+    `<tr><td class="ref-code-td">${esc(String(r.code))}</td><td>${esc(r.name)}</td><td class="ref-sem-td">${r.sem}</td></tr>`
+  ).join('');
+  const cardItems = rows.map(r =>
+    `<div class="refer-card-item"><div class="rci-code">${esc(String(r.code))}</div><div class="rci-name">${esc(r.name)}</div><div class="rci-sem">${r.sem}</div></div>`
+  ).join('');
+  return `<div class="refer-box">
+    <div class="refer-title-bar">⚠️ বাঁশ এর বিষয়সমূহ (${rows.length}টি)</div>
+    <table class="refer-table"><thead><tr><th>কোড</th><th>বিষয়ের নাম</th><th style="text-align:right">সেমিস্টার</th></tr></thead><tbody>${tableRows}</tbody></table>
+    <div class="refer-cards">${cardItems}</div>
+  </div>`;
+}
+
+function buildYearLossHtml(isPass, refSubs) {
+  if (isPass || !refSubs || refSubs.length === 0) return '';
+  const semCount = {};
+  refSubs.forEach(code => {
+    const info = getSubjectInfo(String(code));
+    if (info) semCount[info.sem] = (semCount[info.sem] || 0) + 1;
+  });
+  const lostSems = Object.entries(semCount).filter(([,c]) => c >= 4).map(([s]) => Number(s));
+  if (!lostSems.length) return '';
+  const semTags = lostSems.map(s => `<span class="ylb-sem-tag">Semester ${s}</span>`).join('');
+  return `<div class="year-loss-banner">
+    <div class="ylb-header"><div class="ylb-icon">📅</div><div class="ylb-title">সম্ভাব্য বছর নষ্ট!</div></div>
+    <div class="ylb-body">
+      <strong>${lostSems.length}টি সেমিস্টারে ৪টির বেশি বিষয়ে রেফার।</strong> এই সেমিস্টারগুলো সম্পূর্ণ পুনরায় দিতে হতে পারে:
+      <div class="ylb-sems">${semTags}</div>
+    </div>
+  </div>`;
+}
+
+function parsePDFResult(roll, ctx) {
+  const readGPAs = str => {
+    const out = {}; const re = /(gpa\d+|cgpa)\s*:\s*([\d.]+)/gi; let m;
+    while ((m = re.exec(str)) !== null) out[m[1].toLowerCase()] = parseFloat(m[2]);
+    return out;
+  };
+  const pm = new RegExp(roll + '\\s*\\(([^)]+)\\)').exec(ctx);
+  const rm = new RegExp(roll + '\\s*\\{([^}]+)\\}').exec(ctx);
+  if (pm) return { status: 'pass', gpas: readGPAs(pm[1]), refSubs: [] };
+  if (rm) {
+    const inner = rm[1]; const codes = [];
+    const rsRe = /(\d{5})\s*\(T\)/gi; let m;
+    while ((m = rsRe.exec(inner)) !== null) codes.push(m[1]);
+    return { status: 'refer', gpas: readGPAs(inner), refSubs: codes };
+  }
+  return { status: 'unknown', gpas: {}, refSubs: [] };
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ═══════════════════════════════════════════════════
+//  CARD GENERATOR — REDESIGNED
+// ═══════════════════════════════════════════════════
+
+const PASS_PALETTES = [
+  { bg1:'#061c2e', bg2:'#0a3020', bg3:'#04111c', accent:'#4eedb5', accent2:'#00c896', chip:'#1a5c42', stripe:'#0d2d42' },
+  { bg1:'#0d1f3c', bg2:'#0a2d4a', bg3:'#061828', accent:'#52d9f5', accent2:'#0ea5d8', chip:'#0e3d5c', stripe:'#0a2540' },
+];
+const FAIL_PALETTES = [
+  { bg1:'#220808', bg2:'#3a0e0e', bg3:'#160404', accent:'#ff7675', accent2:'#e17055', chip:'#5c1a1a', stripe:'#2e0a0a' },
+  { bg1:'#1a0828', bg2:'#2a1040', bg3:'#100418', accent:'#c39bd3', accent2:'#9b59b6', chip:'#4a1a6e', stripe:'#180630' },
+];
+const rndPalette = arr => arr[Math.floor(Math.random() * arr.length)];
+
+function openCardModal(roll, status, cgpa) {
+  currentCardData = { roll, status, cgpa };
+  userPhotoDataUrl = null;
+  document.getElementById('card-name').value = '';
+  document.getElementById('photo-file-input').value = '';
+  document.getElementById('photo-zone').innerHTML = `<div class="puz-icon">🤳</div><p>একটা ঝাকানাকা ছবি দে</p>`;
+  document.getElementById('card-preview-area').classList.remove('show');
+  const genBtn = document.getElementById('btn-gen-card');
+  if (status === 'refer') {
+    genBtn.className = 'btn-generate fail-gen';
+    genBtn.textContent = '💀 বাঁশের কার্ড বানা বৎস';
+  } else {
+    genBtn.className = 'btn-generate';
+    genBtn.textContent = '✨ পাশের কার্ড বানা বৎস';
+  }
+  document.getElementById('card-modal').classList.add('show');
+}
+
+function closeModal() { document.getElementById('card-modal').classList.remove('show'); }
+document.getElementById('card-modal').addEventListener('click', e => {
+  if (e.target === document.getElementById('card-modal')) closeModal();
+});
+
+// helper: draw chip
+function drawChip(ctx, x, y, w, h, palette) {
+  const cg = ctx.createLinearGradient(x, y, x+w, y+h);
+  cg.addColorStop(0, '#b8972a');
+  cg.addColorStop(0.3, '#f0c93a');
+  cg.addColorStop(0.6, '#c8a020');
+  cg.addColorStop(1, '#a07818');
+  ctx.fillStyle = cg;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(x+5,y); ctx.lineTo(x+w-5,y); ctx.quadraticCurveTo(x+w,y,x+w,y+5);
+  ctx.lineTo(x+w,y+h-5); ctx.quadraticCurveTo(x+w,y+h,x+w-5,y+h);
+  ctx.lineTo(x+5,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-5);
+  ctx.lineTo(x,y+5); ctx.quadraticCurveTo(x,y,x+5,y); ctx.closePath();
+  ctx.fill();
+  // chip lines
+  ctx.strokeStyle = '#6a5010'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(x + w*0.33, y); ctx.lineTo(x + w*0.33, y+h); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x + w*0.67, y); ctx.lineTo(x + w*0.67, y+h); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x, y + h*0.35); ctx.lineTo(x+w, y + h*0.35); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x, y + h*0.65); ctx.lineTo(x+w, y + h*0.65); ctx.stroke();
+  ctx.strokeRect(x + w*0.33, y + h*0.35, w*0.34, h*0.30);
+  ctx.restore();
+}
+
+// helper: draw contactless wifi arcs
+function drawContactless(ctx, cx, cy, accent) {
+  ctx.save();
+  [12, 20, 28].forEach((r, i) => {
+    ctx.globalAlpha = 0.85 - i * 0.22;
+    ctx.strokeStyle = accent; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(cx, cy, r, -Math.PI*0.6, Math.PI*0.6); ctx.stroke();
+  });
+  ctx.restore();
+}
+
+// helper: roundRect path
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x+r, y); ctx.lineTo(x+w-r, y);
+  ctx.quadraticCurveTo(x+w, y, x+w, y+r);
+  ctx.lineTo(x+w, y+h-r);
+  ctx.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+  ctx.lineTo(x+r, y+h);
+  ctx.quadraticCurveTo(x, y+h, x, y+h-r);
+  ctx.lineTo(x, y+r);
+  ctx.quadraticCurveTo(x, y, x+r, y);
+  ctx.closePath();
+}
+
+async function generateCard() {
+  if (!currentCardData) return;
+  const name = (document.getElementById('card-name').value.trim() || 'UNKNOWN STUDENT').toUpperCase();
+  const { roll, status, cgpa } = currentCardData;
+  const isPass = status === 'pass';
+  const p = isPass ? rndPalette(PASS_PALETTES) : rndPalette(FAIL_PALETTES);
+
+  const W = 800, H = 460, R = 30;
+  const canvas = document.getElementById('card-canvas');
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  // ── 1. CARD BASE BACKGROUND ──
+  roundRect(ctx, 0, 0, W, H, R);
+  const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+  bgGrad.addColorStop(0, p.bg1);
+  bgGrad.addColorStop(0.5, p.bg2);
+  bgGrad.addColorStop(1, p.bg3);
+  ctx.fillStyle = bgGrad; ctx.fill();
+
+  // ── 2. SUBTLE DIAGONAL LINES (texture) ──
+  ctx.save(); roundRect(ctx, 0, 0, W, H, R); ctx.clip();
+  ctx.strokeStyle = p.accent; ctx.lineWidth = 20; ctx.globalAlpha = 0.04;
+  for (let x = -H; x < W + H; x += 70) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + H * 0.8, H); ctx.stroke();
+  }
+  ctx.restore();
+
+  // ── 3. GLOW ORBS ──
+  ctx.save(); roundRect(ctx, 0, 0, W, H, R); ctx.clip();
+  const orb1 = ctx.createRadialGradient(W*0.8, H*0.2, 0, W*0.8, H*0.2, 200);
+  orb1.addColorStop(0, p.accent + '1a'); orb1.addColorStop(1, 'transparent');
+  ctx.fillStyle = orb1; ctx.fillRect(0,0,W,H);
+  const orb2 = ctx.createRadialGradient(W*0.15, H*0.85, 0, W*0.15, H*0.85, 130);
+  orb2.addColorStop(0, p.accent2 + '15'); orb2.addColorStop(1, 'transparent');
+  ctx.fillStyle = orb2; ctx.fillRect(0,0,W,H);
+  ctx.restore();
+
+  // ── 4. TOP STRIPE (magnetic stripe look) ──
+  ctx.save(); roundRect(ctx, 0, 0, W, H, R); ctx.clip();
+  const stripeGrad = ctx.createLinearGradient(0, 0, 0, 52);
+  stripeGrad.addColorStop(0, p.stripe + 'ff');
+  stripeGrad.addColorStop(1, p.stripe + 'cc');
+  ctx.fillStyle = stripeGrad; ctx.fillRect(0, 0, W, 52);
+  // stripe shimmer
+  const sShimmer = ctx.createLinearGradient(0, 0, W, 0);
+  sShimmer.addColorStop(0, 'transparent');
+  sShimmer.addColorStop(0.4, p.accent + '20');
+  sShimmer.addColorStop(1, 'transparent');
+  ctx.fillStyle = sShimmer; ctx.fillRect(0, 0, W, 52);
+  ctx.restore();
+
+  // ── 5. FUNNY HEADER TEXT (most prominent — top stripe) ──
+  const funnyLines = isPass
+    ? ['✦ BTEB CERTIFIED PASS HOLDER ✦', 'বাঁশ থেকে কোনোভাবে বেঁচে গেছিস বৎস']
+    : ['✦ CERTIFIED BANS KHAWAR — সর্বোচ্চ শ্রেণী ✦', 'বৎস তুই আজ রাতে ঘুমাতে পারবি না 💀'];
+  ctx.save();
+  ctx.font = 'bold 14px "Courier New", monospace';
+  ctx.fillStyle = isPass ? p.accent + 'ee' : p.accent + 'dd';
+  ctx.textAlign = 'left';
+  ctx.fillText(funnyLines[0], 22, 22);
+  ctx.font = '11px "Courier New", monospace';
+  ctx.fillStyle = p.accent + 'aa';
+  ctx.fillText(funnyLines[1], 22, 40);
+  // right: version badge
+  ctx.textAlign = 'right';
+  ctx.font = 'bold 11px monospace'; ctx.fillStyle = p.accent + 'bb';
+  ctx.fillText('BTEB বাঁশ  v4.0', W - 22, 22);
+  ctx.font = '10px monospace'; ctx.fillStyle = p.accent + '77';
+  ctx.fillText('OFFICIAL RESULT CARD', W - 22, 38);
+  ctx.textAlign = 'left';
+  ctx.restore();
+
+  // ── 6. EMV CHIP ──
+  drawChip(ctx, 38, 76, 58, 44, p);
+
+  // ── 7. CONTACTLESS SYMBOL ──
+  drawContactless(ctx, 38 + 58 + 22, 76 + 22, p.accent);
+
+  // ── 8. BIG STATUS TEXT ──
+  ctx.save();
+  const bigLabel = isPass ? 'পাশ হয়েছে ✓' : 'বাঁশ খাইছ ✗';
+  ctx.font = 'bold 54px "Hind Siliguri", Arial';
+  ctx.fillStyle = p.accent;
+  ctx.shadowColor = p.accent + '60'; ctx.shadowBlur = 22;
+  ctx.fillText(bigLabel, 36, 210);
+  ctx.shadowBlur = 0;
+  ctx.font = 'bold 12px "Courier New", monospace';
+  ctx.fillStyle = p.accent + '88';
+  ctx.fillText(isPass ? 'CLEAN PASS  ·  BTEB APPROVED  ·  OFFICIAL' : 'REFER CONFIRMED  ·  MAX BANS  ·  OFFICIAL', 38, 230);
+  ctx.restore();
+
+  // ── 9. CARD NUMBER (embossed) ──
+  const r4 = () => String(Math.floor(Math.random() * 9000 + 1000));
+  const cardNum = `${r4()}   ${r4()}   ${r4()}   ${String(roll).slice(-4).padStart(4,'0')}`;
+  ctx.save();
+  // drop shadow for emboss effect
+  ctx.font = 'bold 26px "Courier New", monospace';
+  ctx.fillStyle = '#00000088'; ctx.fillText(cardNum, 40, 282);
+  ctx.fillStyle = p.accent + 'ee'; ctx.fillText(cardNum, 38, 280);
+  ctx.restore();
+
+  // ── 10. VALID THRU + ISSUED ──
+  const mm = String(Math.floor(Math.random() * 12) + 1).padStart(2, '0');
+  const yy = String(26 + Math.floor(Math.random() * 4)).slice(-2);
+  ctx.save();
+  ctx.font = 'bold 8px monospace'; ctx.fillStyle = p.accent + '66';
+  ctx.fillText('VALID THRU', 38, 308);
+  ctx.font = 'bold 16px "Courier New", monospace'; ctx.fillStyle = p.accent + 'dd';
+  ctx.fillText(`${mm}/${yy}`, 38, 328);
+  ctx.font = 'bold 8px monospace'; ctx.fillStyle = p.accent + '66';
+  ctx.fillText('ISSUED BY', 130, 308);
+  ctx.font = 'bold 11px monospace'; ctx.fillStyle = p.accent + 'aa';
+  ctx.fillText('BTEB BAMBOO BANK', 130, 326);
+  ctx.restore();
+
+  // ── 11. CARDHOLDER NAME ──
+  ctx.save();
+  ctx.font = 'bold 8px monospace'; ctx.fillStyle = p.accent + '66';
+  ctx.fillText('CARDHOLDER NAME', 38, 362);
+  ctx.font = 'bold 21px Arial'; ctx.fillStyle = p.accent + 'ee';
+  ctx.shadowColor = p.accent + '30'; ctx.shadowBlur = 8;
+  ctx.fillText(name.length > 28 ? name.slice(0,28) + '…' : name, 38, 386);
+  ctx.shadowBlur = 0;
+  ctx.restore();
+
+  // ── 12. PHOTO CIRCLE ──
+  const pX = W - 96, pY = 160, pR = 60;
+  ctx.save();
+  // outer glow ring
+  const ringG = ctx.createLinearGradient(pX-pR, pY-pR, pX+pR, pY+pR);
+  ringG.addColorStop(0, p.accent); ringG.addColorStop(1, p.accent2);
+  ctx.strokeStyle = ringG; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(pX, pY, pR + 4, 0, Math.PI*2); ctx.stroke();
+  ctx.globalAlpha = 0.25; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(pX, pY, pR + 10, 0, Math.PI*2); ctx.stroke();
+  ctx.restore();
+  if (userPhotoDataUrl) {
+    await new Promise(res => {
+      const img = new Image(); img.onload = () => {
+        ctx.save(); ctx.beginPath(); ctx.arc(pX, pY, pR, 0, Math.PI*2); ctx.clip();
+        ctx.drawImage(img, pX-pR, pY-pR, pR*2, pR*2); ctx.restore(); res();
+      }; img.onerror = res; img.src = userPhotoDataUrl;
+    });
+  } else {
+    ctx.save(); ctx.beginPath(); ctx.arc(pX, pY, pR, 0, Math.PI*2);
+    const faceBg = ctx.createRadialGradient(pX, pY-8, 4, pX, pY, pR);
+    faceBg.addColorStop(0, p.chip+'ee'); faceBg.addColorStop(1, p.bg1);
+    ctx.fillStyle = faceBg; ctx.fill();
+    ctx.font = `${pR*1.1}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(isPass ? '😊' : '💀', pX, pY+2);
+    ctx.restore(); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+  }
+
+  // ── 13. CGPA (bottom right, big) ──
+  const gpaVal = (cgpa && cgpa !== '—') ? String(cgpa) : (isPass ? '3.50' : '1.00');
+  ctx.save();
+  ctx.textAlign = 'right';
+  ctx.font = 'bold 9px monospace'; ctx.fillStyle = p.accent + '77';
+  ctx.fillText('CGPA', W - 28, 340);
+  ctx.font = 'bold 10px monospace'; ctx.fillStyle = p.accent + '55';
+  ctx.fillText('RESULT INDEX', W - 28, 355);
+  ctx.font = 'bold 60px "Courier New", monospace';
+  ctx.shadowColor = p.accent + '50'; ctx.shadowBlur = 24;
+  ctx.fillStyle = p.accent;
+  ctx.fillText(gpaVal, W - 28, 418);
+  ctx.shadowBlur = 0;
+  ctx.textAlign = 'left';
+  ctx.restore();
+
+  // ── 14. BOTTOM FOOTER STRIP ──
+  ctx.save(); roundRect(ctx, 0, 0, W, H, R); ctx.clip();
+  const footBg = ctx.createLinearGradient(0, H-36, 0, H);
+  footBg.addColorStop(0, p.bg1 + 'bb'); footBg.addColorStop(1, p.bg1 + 'ff');
+  ctx.fillStyle = footBg; ctx.fillRect(0, H - 36, W, 36);
+  // footer divider line
+  ctx.strokeStyle = p.accent + '33'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(20, H-36); ctx.lineTo(W-20, H-36); ctx.stroke();
+  // funny footer text
+  const footerFunny = isPass
+    ? '★  BTEB এতদ্দ্বারা বাহককে ৫,০০০/- টাকা দিতে বাধ্য থাকিবে  ★'
+    : '★  ইহার বাহককে যেকোনো স্থানে সর্বোচ্চ বাঁশ প্রদান করা আইনসিদ্ধ  ★';
+  ctx.font = '12px "Hind Siliguri", Arial'; ctx.fillStyle = p.accent + 'bb';
+  ctx.fillText(footerFunny, 24, H - 13);
+  ctx.textAlign = 'right';
+  ctx.font = '10px monospace'; ctx.fillStyle = p.accent + '55';
+  ctx.fillText(`ROLL: ${roll}`, W - 24, H - 13);
+  ctx.textAlign = 'left';
+  ctx.restore();
+
+  // ── 15. PREMIUM DOUBLE BORDER ──
+  ctx.save();
+  const brdGrad = ctx.createLinearGradient(0, 0, W, H);
+  brdGrad.addColorStop(0, p.accent); brdGrad.addColorStop(0.5, p.accent2 + 'aa'); brdGrad.addColorStop(1, p.accent);
+  ctx.strokeStyle = brdGrad; ctx.lineWidth = 2.5; ctx.globalAlpha = 0.8;
+  roundRect(ctx, 1.5, 1.5, W-3, H-3, R); ctx.stroke();
+  ctx.globalAlpha = 0.12; ctx.lineWidth = 1;
+  roundRect(ctx, 7, 7, W-14, H-14, R-4); ctx.stroke();
+  ctx.restore();
+
+  document.getElementById('card-img').src = canvas.toDataURL('image/png');
+  document.getElementById('card-preview-area').classList.add('show');
+}
+
+function downloadCard() {
+  const img = document.getElementById('card-img');
+  const nm = (document.getElementById('card-name').value.trim() || 'student').replace(/\s+/g,'_');
+  const st = currentCardData?.status === 'pass' ? 'clean_pass' : 'bans';
+  const link = document.createElement('a');
+  link.download = `bteb_${st}_card_${nm}.png`;
+  link.href = img.src;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
+</script>
+</body>
+</html>
